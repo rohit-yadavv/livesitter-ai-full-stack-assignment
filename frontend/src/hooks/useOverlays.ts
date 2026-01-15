@@ -60,6 +60,7 @@ export function useOverlays() {
       await overlayApi.delete(id);
       setOverlays((prev) => prev.filter((o) => o.id !== id));
     } catch (error) {
+      console.error("Failed to delete overlay:", error);
       throw error;
     }
   };

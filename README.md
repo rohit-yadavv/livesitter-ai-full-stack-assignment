@@ -1,52 +1,18 @@
 # RTSP Livestream Overlay Editor
 
-A full-stack application for adding and managing real-time overlays on RTSP livestreams (converted to HLS for browser playback). Built with React (frontend) and Flask (backend).
+A full-stack application for adding and managing real-time overlays on RTSP livestreams. Since browsers cannot play RTSP directly, this application is designed to work with RTSP streams converted to HLS (.m3u8) format.
 
-> **Note**: RTSP streams cannot be played directly in browsers. This application expects RTSP streams to be converted to HLS (.m3u8) format using a media server like FFmpeg, Wowza, or similar streaming software.
+## 🚀 Quick Start
 
-## Features
+### 1. Backend Setup (Flask + MongoDB)
 
-- **RTSP Stream Support**: View RTSP streams converted to HLS format
-- **Overlay Management**: Add, edit, and delete text/image overlays
-- **Drag & Drop**: Intuitive overlay positioning with visual feedback
-- **Real-time Updates**: Changes reflect immediately on the video
-- **Persistent Storage**: MongoDB backend for overlay data
-- **Responsive UI**: Clean, modern interface using ShadCN UI components
-
-## Tech Stack
-
-### Frontend
-
-- **React** with TypeScript
-- **Vite** for build tooling
-- **TailwindCSS** for styling
-- **ShadCN UI** for components
-- **HLS.js** for video streaming
-- **react-rnd** for draggable overlays
-
-### Backend
-
-- **Python Flask** REST API
-- **MongoDB** for data persistence
-- **Flask-CORS** for cross-origin support
-
-## Prerequisites
-
-- **Node.js** (v16 or higher)
-- **Python** (v3.8 or higher)
-- **MongoDB** (running locally or remote)
-
-## Installation
-
-### Backend Setup
+Make sure you have MongoDB running locally or a connection string ready.
 
 ```bash
 cd backend
 
-# Create virtual environment
+# Create and activate virtual environment
 python -m venv venv
-
-# Activate virtual environment
 # On Windows:
 venv\Scripts\activate
 # On macOS/Linux:
@@ -55,19 +21,17 @@ source venv/bin/activate
 # Install dependencies
 pip install -r requirements.txt
 
-# Create .env file (copy from .env.example)
-cp .env.example .env
-
-# Edit .env with your MongoDB URI
-# MONGO_URI=mongodb://localhost:27017/
+# Create .env file
+copy .env.example .env
+# Or on macOS/Linux: cp .env.example .env
 
 # Run the server
 python app.py
 ```
 
-The backend will start on `http://localhost:5000`
+The backend starts at `http://localhost:5000`.
 
-### Frontend Setup
+### 2. Frontend Setup (React + Vite)
 
 ```bash
 cd frontend
@@ -79,18 +43,25 @@ npm install
 npm run dev
 ```
 
-The frontend will start on `http://localhost:5173`
+The frontend starts at `http://localhost:5173`.
 
-## Usage
+---
 
-### Converting RTSP to HLS
+## 📹 How to provide/change the RTSP URL
 
-Since browsers cannot play RTSP streams directly, you need to convert them to HLS format. Here's how:
+### In the Application
 
-#### Using FFmpeg (Recommended)
+1. Open the application in your browser.
+2. At the top of the video player, you will see an input field.
+3. Paste your **HLS Stream URL** (ending in `.m3u8`) or a hosted video URL.
+4. Click **"Load Stream"**.
+5. The application will remember this URL during your session.
+
+### Technical Note: Conversion
+
+Browsers do not support the RTSP protocol natively. You must convert your RTSP stream to HLS. You can use **FFmpeg** for this:
 
 ```bash
-# Convert RTSP stream to HLS
 ffmpeg -i rtsp://your-camera-ip:554/stream \
   -c:v copy -c:a aac \
   -f hls -hls_time 2 -hls_list_size 3 \
@@ -98,63 +69,73 @@ ffmpeg -i rtsp://your-camera-ip:554/stream \
   output.m3u8
 ```
 
-#### Using a Media Server
+Then, serve the `output.m3u8` and its segments (`.ts` files) via a web server and use that URL in this application.
 
-- **Wowza Streaming Engine**: Configure RTSP source and enable HLS output
-- **Nginx with RTMP module**: Set up RTSP input and HLS transcoding
-- **VLC**: Can convert RTSP to HLS with proper configuration
+---
 
-### Using the Application
+## 🛠️ API Documentation
 
-1. **Load Stream**:
-   - Enter your HLS stream URL (`.m3u8`) or the URL where your converted stream is hosted
-   - Click "Load Stream" button (shows loading indicator)
-   - Stream will start playing automatically when loaded
-2. **Add Overlay**:
-   - Click "Add New Overlay" in the sidebar
-   - Choose Text or Image
-   - Enter content and click "Add"
-3. **Edit Overlay**:
-   - Click on a layer in the layers list
-   - Modify properties (text, colors, position, size)
-   - Click "Save Changes"
-4. **Move/Resize**: Drag overlays on the video or use resize handles
-5. **Delete**: Click the trash icon on any layer
+All endpoints are prefixed with `/api`.
 
-## API Endpoints
+### Endpoints Summary
 
-- `GET /api/overlays` - Get all overlays
-- `GET /api/overlays/:id` - Get overlay by ID
-- `POST /api/overlays` - Create new overlay
-- `PUT /api/overlays/:id` - Update overlay
-- `DELETE /api/overlays/:id` - Delete overlay
-- `GET /api/health` - Health check
+| Method   | Endpoint         | Description                  |
+| -------- | ---------------- | ---------------------------- |
+| `GET`    | `/overlays`      | Get all stored overlays      |
+| `GET`    | `/overlays/<id>` | Get a specific overlay by ID |
+| `POST`   | `/overlays`      | Create a new overlay         |
+| `PUT`    | `/overlays/<id>` | Update an existing overlay   |
+| `DELETE` | `/overlays/<id>` | Delete an overlay            |
+| `GET`    | `/health`        | API health check             |
 
-## Project Structure
+### Examples
 
-```
-livesitter-assignment/
-├── backend/
-│   ├── models/         # MongoDB models
-│   ├── routes/         # API routes
-│   ├── app.py          # Flask application
-│   ├── config.py       # Configuration
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── components/ # React components
-│   │   ├── hooks/      # Custom hooks
-│   │   ├── pages/      # Page components
-│   │   └── types/      # TypeScript types
-│   ├── package.json
-│   └── vite.config.ts
-└── .gitignore
+#### 1. Create an Overlay
+
+**`POST /api/overlays`**
+
+```json
+{
+  "type": "text",
+  "content": "Live Camera 01",
+  "position": { "x": 100, "y": 100 },
+  "size": { "width": 200, "height": 50 },
+  "style": {
+    "fontSize": 24,
+    "fontColor": "#ffffff",
+    "backgroundColor": "rgba(0,0,0,0.7)"
+  }
+}
 ```
 
-## Development
+#### 2. Update an Overlay
 
-- **Frontend linting**: `npm run lint`
-- **Frontend build**: `npm run build`
-- **Backend seed data**: `python seed_db.py`
+**`PUT /api/overlays/<id>`**
 
-## License
+```json
+{
+  "position": { "x": 150, "y": 200 },
+  "content": "Updated Label"
+}
+```
+
+#### 3. Delete an Overlay
+
+**`DELETE /api/overlays/<id>`**
+Response: `{"message": "Overlay deleted successfully"}`
+
+---
+
+## 🏗️ Project Structure
+
+- **`/backend`**: Flask API using MongoDB for persistence.
+- **`/frontend`**: React application with TailwindCSS and ShadCN UI.
+- **`/models`**: MongoDB data schemas.
+- **`/routes`**: API route definitions.
+
+## 📝 Features
+
+- **Real-time Drag & Drop**: Move and resize overlays directly on the video.
+- **Persistent Storage**: All changes are saved to MongoDB.
+- **Visual Properties Editor**: Change colors, font size, and background opacity with immediate feedback.
+- **HLS Support**: High-performance streaming using HLS.js.

@@ -70,7 +70,6 @@ export const overlayApi = {
 
     if (!backendAvailable) {
       useLocalStorage = true;
-      console.log("Flask backend unavailable, using localStorage");
       return localStorageApi.getAll();
     }
 
@@ -83,7 +82,9 @@ export const overlayApi = {
       throw new Error(`Failed to fetch overlays: ${response.statusText}`);
     }
 
-    return response.json();
+    const overlays = await response.json();
+
+    return overlays;
   },
 
   async create(
@@ -101,13 +102,20 @@ export const overlayApi = {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to create overlay`);
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.error || `Failed to create overlay: ${response.statusText}`
+        );
       }
 
       return response.json();
-    } catch {
-      useLocalStorage = true;
-      return localStorageApi.create(overlay);
+    } catch (error) {
+      if (error instanceof TypeError && error.message.includes("fetch")) {
+        console.warn("Backend unreachable, falling back to local storage");
+        useLocalStorage = true;
+        return localStorageApi.create(overlay);
+      }
+      throw error;
     }
   },
 
@@ -126,15 +134,22 @@ export const overlayApi = {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to update overlay`);
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.error || `Failed to update overlay: ${response.statusText}`
+        );
       }
 
       return response.json();
-    } catch {
-      useLocalStorage = true;
-      const result = localStorageApi.update(id, updates);
-      if (!result) throw new Error("Overlay not found");
-      return result;
+    } catch (error) {
+      if (error instanceof TypeError && error.message.includes("fetch")) {
+        console.warn("Backend unreachable, falling back to local storage");
+        useLocalStorage = true;
+        const result = localStorageApi.update(id, updates);
+        if (!result) throw new Error("Overlay not found in local storage");
+        return result;
+      }
+      throw error;
     }
   },
 
@@ -151,11 +166,19 @@ export const overlayApi = {
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to delete overlay`);
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.error || `Failed to delete overlay: ${response.statusText}`
+        );
       }
-    } catch {
-      useLocalStorage = true;
-      localStorageApi.delete(id);
+    } catch (error) {
+      if (error instanceof TypeError && error.message.includes("fetch")) {
+        console.warn("Backend unreachable, falling back to local storage");
+        useLocalStorage = true;
+        localStorageApi.delete(id);
+        return;
+      }
+      throw error;
     }
   },
 

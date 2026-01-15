@@ -399,6 +399,30 @@ export function OverlayPanel({
                   </div>
                 </div>
               </div>
+
+              <div className="pt-4 border-t mt-4 flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 h-9 text-xs"
+                  onClick={handleBack}
+                >
+                  <ArrowLeft className="h-3 w-3 mr-2" /> Finish Editing
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="flex-1 h-9 text-xs"
+                  onClick={() => {
+                    if (selectedOverlay) {
+                      onDeleteOverlay(selectedOverlay.id);
+                      onSelectOverlay(null);
+                    }
+                  }}
+                >
+                  <Trash2 className="h-3 w-3 mr-2" /> Delete Layer
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : (
