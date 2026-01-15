@@ -2,7 +2,7 @@
 
 A full-stack application for adding and managing real-time overlays on RTSP livestreams. Since browsers cannot play RTSP directly, this application is designed to work with RTSP streams converted to HLS (.m3u8) format.
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Backend Setup (Flask + MongoDB)
 
@@ -47,7 +47,7 @@ The frontend starts at `http://localhost:5173`.
 
 ---
 
-## 📹 How to provide/change the RTSP URL
+## How to provide/change the RTSP URL
 
 ### In the Application
 
@@ -73,7 +73,7 @@ Then, serve the `output.m3u8` and its segments (`.ts` files) via a web server an
 
 ---
 
-## 🛠️ API Documentation
+## API Documentation
 
 All endpoints are prefixed with `/api`.
 
@@ -126,14 +126,14 @@ Response: `{"message": "Overlay deleted successfully"}`
 
 ---
 
-## 🏗️ Project Structure
+## Project Structure
 
 - **`/backend`**: Flask API using MongoDB for persistence.
 - **`/frontend`**: React application with TailwindCSS and ShadCN UI.
 - **`/models`**: MongoDB data schemas.
 - **`/routes`**: API route definitions.
 
-## 📝 Features
+## Features
 
 - **Real-time Drag & Drop**: Move and resize overlays directly on the video.
 - **Persistent Storage**: All changes are saved to MongoDB.
