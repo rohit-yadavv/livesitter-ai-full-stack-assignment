@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Overlay } from "@/types/overlay";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,29 +11,18 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Slider } from "@/components/ui/slider";
 import {
   Type,
   Image,
   Plus,
   Trash2,
-  Save,
   Move,
   Palette,
   Layers,
   ArrowLeft,
-  AlertTriangle,
 } from "lucide-react";
+import { debounce } from "@/utils/debounce";
 
 interface OverlayPanelProps {
   overlays: Overlay[];
@@ -82,30 +71,40 @@ export function OverlayPanel({
 }: OverlayPanelProps) {
   const [newText, setNewText] = useState("New Text");
   const [newImageUrl, setNewImageUrl] = useState("");
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [initialOverlayState, setInitialOverlayState] =
     useState<Overlay | null>(null);
-  const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
 
   const selectedOverlay = overlays.find((o) => o.id === selectedId);
+
+  const debouncedSaveRef = useRef<ReturnType<typeof debounce>>();
+
+  useEffect(() => {
+    debouncedSaveRef.current = debounce(
+      (id: string, updates: Partial<Overlay>) => {
+        onSaveOverlay(id, updates);
+      },
+      1000
+    );
+  }, [onSaveOverlay]);
+
+  const handlePropertyUpdate = useCallback(
+    (id: string, updates: Partial<Overlay>) => {
+      onUpdateOverlay(id, updates);
+
+      if (debouncedSaveRef.current) {
+        debouncedSaveRef.current(id, updates);
+      }
+    },
+    [onUpdateOverlay]
+  );
 
   useEffect(() => {
     if (selectedOverlay) {
       setInitialOverlayState(JSON.parse(JSON.stringify(selectedOverlay)));
-      setHasUnsavedChanges(false);
     } else {
       setInitialOverlayState(null);
-      setHasUnsavedChanges(false);
     }
   }, [selectedId]);
-
-  useEffect(() => {
-    if (selectedOverlay && initialOverlayState) {
-      const hasChanges =
-        JSON.stringify(selectedOverlay) !== JSON.stringify(initialOverlayState);
-      setHasUnsavedChanges(hasChanges);
-    }
-  }, [selectedOverlay, initialOverlayState]);
 
   const handleAddText = () => {
     onCreateOverlay({
@@ -135,33 +134,7 @@ export function OverlayPanel({
     setNewImageUrl("");
   };
 
-  const handleSave = () => {
-    if (selectedOverlay) {
-      onSaveOverlay(selectedOverlay.id, selectedOverlay);
-      setInitialOverlayState(JSON.parse(JSON.stringify(selectedOverlay)));
-      setHasUnsavedChanges(false);
-    }
-  };
-
   const handleBack = () => {
-    if (hasUnsavedChanges) {
-      setShowUnsavedDialog(true);
-    } else {
-      onSelectOverlay(null);
-    }
-  };
-
-  const handleSaveAndClose = () => {
-    handleSave();
-    setShowUnsavedDialog(false);
-    onSelectOverlay(null);
-  };
-
-  const handleCloseWithoutSaving = () => {
-    if (selectedOverlay && initialOverlayState) {
-      onUpdateOverlay(selectedOverlay.id, initialOverlayState);
-    }
-    setShowUnsavedDialog(false);
     onSelectOverlay(null);
   };
 
@@ -180,21 +153,11 @@ export function OverlayPanel({
                   variant="ghost"
                   size="sm"
                   onClick={handleBack}
-                  className="gap-2 hover:bg-muted"
+                  className="gap-2 px-0 hover:bg-transparent hover:underline hover:text-neutral-700"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   Back to Layers
                 </Button>
-                {hasUnsavedChanges && (
-                  <Button
-                    size="sm"
-                    onClick={handleSave}
-                    className="gap-2 shadow-sm"
-                  >
-                    <Save className="h-3.5 w-3.5" />
-                    Save Changes
-                  </Button>
-                )}
               </div>
               <div className="space-y-1">
                 <CardTitle className="text-base flex items-center gap-2">
@@ -222,7 +185,7 @@ export function OverlayPanel({
                       <Input
                         value={selectedOverlay.content}
                         onChange={(e) =>
-                          onUpdateOverlay(selectedOverlay.id, {
+                          handlePropertyUpdate(selectedOverlay.id, {
                             content: e.target.value,
                           })
                         }
@@ -255,7 +218,7 @@ export function OverlayPanel({
                           max={120}
                           step={1}
                           onValueChange={([value]) =>
-                            onUpdateOverlay(selectedOverlay.id, {
+                            handlePropertyUpdate(selectedOverlay.id, {
                               style: {
                                 ...selectedOverlay.style,
                                 fontSize: value,
@@ -277,7 +240,7 @@ export function OverlayPanel({
                                 selectedOverlay.style?.fontColor ?? "#ffffff"
                               }
                               onChange={(e) =>
-                                onUpdateOverlay(selectedOverlay.id, {
+                                handlePropertyUpdate(selectedOverlay.id, {
                                   style: {
                                     ...selectedOverlay.style,
                                     fontColor: e.target.value,
@@ -291,7 +254,7 @@ export function OverlayPanel({
                                 selectedOverlay.style?.fontColor ?? "#ffffff"
                               }
                               onChange={(e) =>
-                                onUpdateOverlay(selectedOverlay.id, {
+                                handlePropertyUpdate(selectedOverlay.id, {
                                   style: {
                                     ...selectedOverlay.style,
                                     fontColor: e.target.value,
@@ -311,7 +274,7 @@ export function OverlayPanel({
                               type="color"
                               value={bgHex}
                               onChange={(e) =>
-                                onUpdateOverlay(selectedOverlay.id, {
+                                handlePropertyUpdate(selectedOverlay.id, {
                                   style: {
                                     ...selectedOverlay.style,
                                     backgroundColor: hexToRgba(
@@ -326,7 +289,7 @@ export function OverlayPanel({
                             <Input
                               value={bgHex}
                               onChange={(e) =>
-                                onUpdateOverlay(selectedOverlay.id, {
+                                handlePropertyUpdate(selectedOverlay.id, {
                                   style: {
                                     ...selectedOverlay.style,
                                     backgroundColor: hexToRgba(
@@ -357,7 +320,7 @@ export function OverlayPanel({
                           max={100}
                           step={1}
                           onValueChange={([value]) =>
-                            onUpdateOverlay(selectedOverlay.id, {
+                            handlePropertyUpdate(selectedOverlay.id, {
                               style: {
                                 ...selectedOverlay.style,
                                 backgroundColor: hexToRgba(bgHex, value / 100),
@@ -384,7 +347,7 @@ export function OverlayPanel({
                       type="number"
                       value={Math.round(selectedOverlay.position.x)}
                       onChange={(e) =>
-                        onUpdateOverlay(selectedOverlay.id, {
+                        handlePropertyUpdate(selectedOverlay.id, {
                           position: {
                             ...selectedOverlay.position,
                             x: Number(e.target.value),
@@ -402,7 +365,7 @@ export function OverlayPanel({
                       type="number"
                       value={Math.round(selectedOverlay.position.y)}
                       onChange={(e) =>
-                        onUpdateOverlay(selectedOverlay.id, {
+                        handlePropertyUpdate(selectedOverlay.id, {
                           position: {
                             ...selectedOverlay.position,
                             y: Number(e.target.value),
@@ -570,35 +533,6 @@ export function OverlayPanel({
           </div>
         )}
       </div>
-
-      {/* UNSAVED CHANGES CONFIRMATION DIALOG */}
-      <AlertDialog open={showUnsavedDialog} onOpenChange={setShowUnsavedDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-amber-100 dark:bg-amber-900/20 rounded-full">
-                <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-500" />
-              </div>
-              <div>
-                <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
-                <AlertDialogDescription>
-                  You have unsaved changes to this overlay. What would you like
-                  to do?
-                </AlertDialogDescription>
-              </div>
-            </div>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={handleCloseWithoutSaving}>
-              Close Without Saving
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleSaveAndClose}>
-              <Save className="h-4 w-4 mr-2" />
-              Save and Close
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

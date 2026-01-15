@@ -2,7 +2,7 @@ import { useRef, useState, useEffect } from "react";
 import Hls from "hls.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Play, Pause, Volume2, VolumeX, Maximize } from "lucide-react";
+import { Play, Pause, Volume2, VolumeX, Maximize, Loader2 } from "lucide-react";
 
 interface VideoPlayerProps {
   streamUrl: string;
@@ -149,21 +149,53 @@ export function VideoPlayer({
   };
 
   const handleLoadStream = () => {
+    if (!inputUrl.trim()) {
+      setError("Please enter a stream URL");
+      return;
+    }
+
+    if (!inputUrl.includes(".m3u8") && !inputUrl.startsWith("http")) {
+      setError("Please enter a valid HLS stream URL (.m3u8) or HTTP(S) URL");
+      return;
+    }
+
     setError(null);
     setIsPlaying(false);
-    onStreamUrlChange(inputUrl);
+    setIsLoading(true);
+    onStreamUrlChange(inputUrl.trim());
+  };
+
+  const handleInputKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      handleLoadStream();
+    }
   };
 
   return (
     <div className="flex flex-col gap-4 h-full">
       <div className="relative z-50 flex gap-2 flex-shrink-0">
         <Input
-          placeholder="Enter HLS stream URL (e.g., https://...m3u8)"
+          placeholder="Enter RTSP stream URL (converted to HLS .m3u8)"
           value={inputUrl}
           onChange={(e) => setInputUrl(e.target.value)}
+          onKeyPress={handleInputKeyPress}
           className="flex-1"
+          disabled={isLoading}
         />
-        <Button onClick={handleLoadStream}>Load Stream</Button>
+        <Button
+          onClick={handleLoadStream}
+          disabled={isLoading || !inputUrl.trim()}
+          className="min-w-[120px]"
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Loading...
+            </>
+          ) : (
+            "Load Stream"
+          )}
+        </Button>
       </div>
 
       <div

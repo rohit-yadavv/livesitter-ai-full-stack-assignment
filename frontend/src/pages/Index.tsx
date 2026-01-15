@@ -59,7 +59,14 @@ const Index = () => {
       <main className="flex-1 container mx-auto px-4 py-6 overflow-hidden flex flex-col">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
           <div className="lg:col-span-2 h-[calc(100vh-140px)]">
-            <div className="relative w-full h-full">
+            <div
+              className="relative w-full h-full"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) {
+                  setSelectedOverlayId(null);
+                }
+              }}
+            >
               <VideoPlayer
                 streamUrl={streamUrl}
                 onStreamUrlChange={setStreamUrl}
@@ -70,9 +77,7 @@ const Index = () => {
                     overlay={overlay}
                     isSelected={selectedOverlayId === overlay.id}
                     onSelect={() => setSelectedOverlayId(overlay.id)}
-                    onUpdate={(updates) =>
-                      updateOverlayLocal(overlay.id, updates)
-                    }
+                    onUpdate={(updates) => updateOverlay(overlay.id, updates)}
                     onDelete={() => handleDeleteOverlay(overlay.id)}
                   />
                 ))}
